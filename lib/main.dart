@@ -35,11 +35,8 @@ class HomeScreen extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(
-                Icons.casino,
-                size: 100,
-                color: Colors.deepPurple,
-              ),
+              const Icon(Icons.casino,
+                  size: 100, color: Colors.deepPurple),
               const SizedBox(height: 25),
               const Text(
                 'Number Guessing Game',
@@ -51,10 +48,8 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              const Text(
-                'Test Your Luck!',
-                style: TextStyle(fontSize: 18),
-              ),
+              const Text('Test Your Luck!',
+                  style: TextStyle(fontSize: 18)),
               const SizedBox(height: 40),
               SizedBox(
                 width: double.infinity,
@@ -64,29 +59,11 @@ class HomeScreen extends StatelessWidget {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => const GameScreen(),
+                        builder: (_) => const GameScreen(),
                       ),
                     );
                   },
                   child: const Text('Play Game'),
-                ),
-              ),
-              const SizedBox(height: 15),
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: OutlinedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const HistoryScreen(
-                          history: [],
-                        ),
-                      ),
-                    );
-                  },
-                  child: const Text('Game History'),
                 ),
               ),
             ],
@@ -105,39 +82,57 @@ class GameScreen extends StatefulWidget {
 }
 
 class _GameScreenState extends State<GameScreen> {
-  final TextEditingController controller = TextEditingController();
+  final controller = TextEditingController();
+  final random = Random();
 
-  int randomNumber = Random().nextInt(100) + 1;
+  int randomNumber = 0;
   int attempts = 0;
   int score = 0;
-  String message = 'Guess a number between 1 and 100';
+  int bestScore = 0;
+  int maxNumber = 100;
+
+  String message = 'Guess a number!';
   bool gameWon = false;
 
   final List<String> history = [];
 
+  @override
+  void initState() {
+    super.initState();
+    restartGame();
+  }
+
   void checkGuess() {
     int? guess = int.tryParse(controller.text);
 
-    if (guess == null || guess < 1 || guess > 100) {
+    if (guess == null || guess < 1 || guess > maxNumber) {
       setState(() {
-        message = 'Please enter a number from 1 to 100';
+        message = 'Enter a number between 1 and $maxNumber';
       });
       return;
     }
+
+    if (gameWon) return;
 
     setState(() {
       attempts++;
 
       if (guess < randomNumber) {
-        message = 'Too Low! Try a Higher Number';
+        message = 'Too Low! Try Higher';
       } else if (guess > randomNumber) {
-        message = 'Too High! Try a Lower Number';
+        message = 'Too High! Try Lower';
       } else {
         message = 'Congratulations! You Won!';
         gameWon = true;
-        score += 100;
+
+        score = (100 - (attempts - 1) * 10).clamp(10, 100);
+
+        if (score > bestScore) {
+          bestScore = score;
+        }
+
         history.add(
-          'Won in $attempts attempts | Number: $randomNumber',
+          'Won in $attempts attempts | Score: $score | Number: $randomNumber',
         );
       }
 
@@ -145,11 +140,20 @@ class _GameScreenState extends State<GameScreen> {
     });
   }
 
+  void showHint() {
+    setState(() {
+      message = randomNumber % 2 == 0
+          ? 'Hint: The number is EVEN'
+          : 'Hint: The number is ODD';
+    });
+  }
+
   void restartGame() {
     setState(() {
-      randomNumber = Random().nextInt(100) + 1;
+      randomNumber = random.nextInt(maxNumber) + 1;
       attempts = 0;
-      message = 'Guess a number between 1 and 100';
+      score = 0;
+      message = 'Guess a number between 1 and $maxNumber';
       gameWon = false;
       controller.clear();
     });
@@ -171,16 +175,13 @@ class _GameScreenState extends State<GameScreen> {
         foregroundColor: Colors.white,
       ),
       body: Padding(
-        padding: const EdgeInsets.all(25),
+        padding: const EdgeInsets.all(22),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.lightbulb,
-              size: 75,
-              color: Colors.deepPurple,
-            ),
-            const SizedBox(height: 15),
+            const Icon(Icons.lightbulb,
+                size: 75, color: Colors.deepPurple),
+
             const Text(
               'Enter Your Guess',
               style: TextStyle(
@@ -188,7 +189,8 @@ class _GameScreenState extends State<GameScreen> {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            const SizedBox(height: 20),
+
+            const SizedBox(height: 15),
 
             Row(
               children: [
@@ -199,13 +201,10 @@ class _GameScreenState extends State<GameScreen> {
                       child: Column(
                         children: [
                           const Text('Attempts'),
-                          Text(
-                            '$attempts',
-                            style: const TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
+                          Text('$attempts',
+                              style: const TextStyle(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.bold)),
                         ],
                       ),
                     ),
@@ -217,14 +216,11 @@ class _GameScreenState extends State<GameScreen> {
                       padding: const EdgeInsets.all(15),
                       child: Column(
                         children: [
-                          const Text('Score'),
-                          Text(
-                            '$score',
-                            style: const TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
+                          const Text('Best Score'),
+                          Text('$bestScore',
+                              style: const TextStyle(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.bold)),
                         ],
                       ),
                     ),
@@ -239,15 +235,15 @@ class _GameScreenState extends State<GameScreen> {
               controller: controller,
               keyboardType: TextInputType.number,
               enabled: !gameWon,
-              decoration: const InputDecoration(
-                hintText: 'Enter number (1-100)',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                hintText: 'Enter number (1-$maxNumber)',
+                border: const OutlineInputBorder(),
                 filled: true,
                 fillColor: Colors.white,
               ),
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 15),
 
             SizedBox(
               width: double.infinity,
@@ -258,19 +254,27 @@ class _GameScreenState extends State<GameScreen> {
               ),
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 10),
+
+            OutlinedButton.icon(
+              onPressed: gameWon ? null : showHint,
+              icon: const Icon(Icons.lightbulb_outline),
+              label: const Text('Get Hint'),
+            ),
+
+            const SizedBox(height: 15),
 
             Text(
               message,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 19,
+                fontSize: 18,
                 fontWeight: FontWeight.bold,
                 color: Colors.deepPurple,
               ),
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 15),
 
             if (gameWon)
               ElevatedButton.icon(
@@ -279,16 +283,12 @@ class _GameScreenState extends State<GameScreen> {
                 label: const Text('Play Again'),
               ),
 
-            const SizedBox(height: 10),
-
             OutlinedButton(
               onPressed: () {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => HistoryScreen(
-                      history: history,
-                    ),
+                    builder: (_) => HistoryScreen(history: history),
                   ),
                 );
               },
@@ -304,26 +304,21 @@ class _GameScreenState extends State<GameScreen> {
 class HistoryScreen extends StatelessWidget {
   final List<String> history;
 
-  const HistoryScreen({
-    super.key,
-    required this.history,
-  });
+  const HistoryScreen({super.key, required this.history});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xffF2EEFF),
       appBar: AppBar(
         title: const Text('Game History'),
         backgroundColor: Colors.deepPurple,
         foregroundColor: Colors.white,
       ),
-      backgroundColor: const Color(0xffF2EEFF),
       body: history.isEmpty
           ? const Center(
-              child: Text(
-                'No Game History Yet!',
-                style: TextStyle(fontSize: 20),
-              ),
+              child: Text('No Game History Yet!',
+                  style: TextStyle(fontSize: 20)),
             )
           : ListView.builder(
               itemCount: history.length,
