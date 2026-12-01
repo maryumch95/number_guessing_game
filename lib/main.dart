@@ -13,12 +13,14 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
+      title: 'Number Guessing Game',
+      theme: ThemeData(
+        primarySwatch: Colors.deepPurple,
+      ),
       home: const HomeScreen(),
     );
   }
 }
-
-// MAIN SCREEN
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -54,7 +56,6 @@ class HomeScreen extends StatelessWidget {
                 style: TextStyle(fontSize: 18),
               ),
               const SizedBox(height: 40),
-
               SizedBox(
                 width: double.infinity,
                 height: 55,
@@ -70,6 +71,24 @@ class HomeScreen extends StatelessWidget {
                   child: const Text('Play Game'),
                 ),
               ),
+              const SizedBox(height: 15),
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: OutlinedButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const HistoryScreen(
+                          history: [],
+                        ),
+                      ),
+                    );
+                  },
+                  child: const Text('Game History'),
+                ),
+              ),
             ],
           ),
         ),
@@ -77,8 +96,6 @@ class HomeScreen extends StatelessWidget {
     );
   }
 }
-
-// GAME SCREEN
 
 class GameScreen extends StatefulWidget {
   const GameScreen({super.key});
@@ -88,13 +105,15 @@ class GameScreen extends StatefulWidget {
 }
 
 class _GameScreenState extends State<GameScreen> {
-  final TextEditingController controller =
-      TextEditingController();
+  final TextEditingController controller = TextEditingController();
 
   int randomNumber = Random().nextInt(100) + 1;
   int attempts = 0;
+  int score = 0;
   String message = 'Guess a number between 1 and 100';
   bool gameWon = false;
+
+  final List<String> history = [];
 
   void checkGuess() {
     int? guess = int.tryParse(controller.text);
@@ -110,12 +129,16 @@ class _GameScreenState extends State<GameScreen> {
       attempts++;
 
       if (guess < randomNumber) {
-        message = 'Too Low! Try Again';
+        message = 'Too Low! Try a Higher Number';
       } else if (guess > randomNumber) {
-        message = 'Too High! Try Again';
+        message = 'Too High! Try a Lower Number';
       } else {
         message = 'Congratulations! You Won!';
         gameWon = true;
+        score += 100;
+        history.add(
+          'Won in $attempts attempts | Number: $randomNumber',
+        );
       }
 
       controller.clear();
@@ -154,12 +177,10 @@ class _GameScreenState extends State<GameScreen> {
           children: [
             const Icon(
               Icons.lightbulb,
-              size: 80,
+              size: 75,
               color: Colors.deepPurple,
             ),
-
-            const SizedBox(height: 20),
-
+            const SizedBox(height: 15),
             const Text(
               'Enter Your Guess',
               style: TextStyle(
@@ -167,12 +188,57 @@ class _GameScreenState extends State<GameScreen> {
                 fontWeight: FontWeight.bold,
               ),
             ),
+            const SizedBox(height: 20),
 
-            const SizedBox(height: 25),
+            Row(
+              children: [
+                Expanded(
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(15),
+                      child: Column(
+                        children: [
+                          const Text('Attempts'),
+                          Text(
+                            '$attempts',
+                            style: const TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(15),
+                      child: Column(
+                        children: [
+                          const Text('Score'),
+                          Text(
+                            '$score',
+                            style: const TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 20),
 
             TextField(
               controller: controller,
               keyboardType: TextInputType.number,
+              enabled: !gameWon,
               decoration: const InputDecoration(
                 hintText: 'Enter number (1-100)',
                 border: OutlineInputBorder(),
@@ -192,35 +258,88 @@ class _GameScreenState extends State<GameScreen> {
               ),
             ),
 
-            const SizedBox(height: 25),
+            const SizedBox(height: 20),
 
             Text(
               message,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 20,
+                fontSize: 19,
                 fontWeight: FontWeight.bold,
                 color: Colors.deepPurple,
               ),
             ),
 
-            const SizedBox(height: 15),
-
-            Text(
-              'Total Attempts: $attempts',
-              style: const TextStyle(fontSize: 18),
-            ),
-
             const SizedBox(height: 20),
 
             if (gameWon)
-              ElevatedButton(
+              ElevatedButton.icon(
                 onPressed: restartGame,
-                child: const Text('Play Again'),
+                icon: const Icon(Icons.refresh),
+                label: const Text('Play Again'),
               ),
+
+            const SizedBox(height: 10),
+
+            OutlinedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => HistoryScreen(
+                      history: history,
+                    ),
+                  ),
+                );
+              },
+              child: const Text('View Game History'),
+            ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class HistoryScreen extends StatelessWidget {
+  final List<String> history;
+
+  const HistoryScreen({
+    super.key,
+    required this.history,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Game History'),
+        backgroundColor: Colors.deepPurple,
+        foregroundColor: Colors.white,
+      ),
+      backgroundColor: const Color(0xffF2EEFF),
+      body: history.isEmpty
+          ? const Center(
+              child: Text(
+                'No Game History Yet!',
+                style: TextStyle(fontSize: 20),
+              ),
+            )
+          : ListView.builder(
+              itemCount: history.length,
+              itemBuilder: (context, index) {
+                return Card(
+                  margin: const EdgeInsets.all(10),
+                  child: ListTile(
+                    leading: const Icon(
+                      Icons.emoji_events,
+                      color: Colors.deepPurple,
+                    ),
+                    title: Text(history[index]),
+                  ),
+                );
+              },
+            ),
     );
   }
 }
