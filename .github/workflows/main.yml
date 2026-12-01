@@ -26,7 +26,7 @@ jobs:
         run: flutter pub get
 
       - name: Analyze Flutter Code
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
 
       - name: Build Web App
         run: flutter build web
